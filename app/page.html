@@ -74,6 +74,7 @@
   }
   .reveal .slide-fit {
     width: 100%;
+    flex: none;
     transform-origin: center center;
   }
   #mdslides-status {
@@ -168,6 +169,7 @@ __SLIDES__
     if (!fit) return;
 
     fit.style.transform = 'none';
+    fit.style.width = '';
 
     // section's height:100% just matches whatever .slides is sized to, so
     // measuring against section itself would compare content to a moving
@@ -179,11 +181,25 @@ __SLIDES__
     const style = getComputedStyle(section);
     const availW = slides.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const availH = slides.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    const scale = Math.min(1, availW / fit.scrollWidth, availH / fit.scrollHeight);
 
-    if (isFinite(scale) && scale < 1) {
-      fit.style.transform = `scale(${scale})`;
+    if (fit.scrollWidth <= availW && fit.scrollHeight <= availH) return;
+
+    // Scaling shrinks the text but not the box it wraps in, so a box left
+    // at the slide's width would show lines narrower than the slide. Instead
+    // lay the content out at availW/scale (so that, once scaled, it spans
+    // exactly the slide width) and search for the largest scale at which
+    // that layout fits vertically.
+    function fits(scale) {
+      fit.style.width = (availW / scale) + 'px';
+      return fit.scrollHeight * scale <= availH && fit.scrollWidth * scale <= availW + 0.5;
     }
+    let lo = 0.05, hi = 1;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) lo = mid; else hi = mid;
+    }
+    fit.style.width = (availW / lo) + 'px';
+    fit.style.transform = `scale(${lo})`;
   }
 
   function fitCurrentSlide() {
