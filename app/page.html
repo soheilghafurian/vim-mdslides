@@ -88,6 +88,12 @@
     flex: none;
     transform-origin: center center;
   }
+  /* Bottom-right is taken by the browser's own overlays (e.g. Tridactyl's
+     mode indicator), which hid the number -- put it bottom-left instead. */
+  .reveal .slide-number {
+    left: 8px;
+    right: auto;
+  }
   #mdslides-status {
     position: fixed; bottom: 6px; right: 10px; z-index: 1000;
     font: 11px monospace; color: #888; opacity: 0.6; pointer-events: none;
