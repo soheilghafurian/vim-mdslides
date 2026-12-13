@@ -11,6 +11,8 @@
 <script>try { if (localStorage.getItem("mdslides-theme") === "light") document.documentElement.classList.add("light"); } catch (e) {}</script>
 <style>
   .reveal .katex-display { margin: 0.5em 0; }
+  /* KaTeX defaults to 1.21em, which makes math look larger than the text. */
+  .reveal .katex { font-size: 1em; }
   .reveal .mermaid { background: transparent; cursor: zoom-in; text-align: center; }
   /* Clicking a diagram shows a copy of it here, scaled to fill the window
      -- see the click listener below. Lives on <body>, outside .reveal, so
@@ -191,6 +193,51 @@ __SLIDES__
     const availW = slides.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const availH = slides.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
 
+    // A display formula never wraps, so a wide one would otherwise stretch
+    // the whole content box (and with it every line of text) beyond the
+    // slide width. Shrink each one on its own (never enlarge) to the width
+    // of the box it sits in; the slide-level scale then only has to deal
+    // with the text. `zoom` also shrinks the layout box, so no blank space
+    // is left behind.
+    const displays = Array.from(fit.querySelectorAll('.katex-display > .katex'));
+    function fitMath() {
+      displays.forEach((el) => {
+        el.style.zoom = '';
+        el.style.left = '';
+        el.style.position = '';
+        el.style.textAlign = '';
+      });
+      displays.forEach((el) => {
+        const html = el.querySelector('.katex-html');
+        if (!html) return;
+        // Underbrace/overbrace labels hang out past their base on either
+        // side, and scrollWidth ignores the left overhang -- so measure the
+        // real extent of every glyph box instead.
+        const elLeft = el.getBoundingClientRect().left;
+        let left = Infinity, right = -Infinity;
+        html.querySelectorAll('*').forEach((n) => {
+          // Brace/arrow SVGs are hundreds of ems wide and clipped by their
+          // wrapper; their raw boxes would wildly overstate the extent.
+          if (n.closest('svg')) return;
+          const r = n.getBoundingClientRect();
+          if (!r.width) return;
+          if (r.left < left) left = r.left;
+          if (r.right > right) right = r.right;
+        });
+        const natural = right - left;
+        const avail = el.parentElement.clientWidth;
+        if (!(natural > avail)) return;
+        // Left-align so the measured extent maps exactly onto the box, and
+        // nudge it back by whatever hung out to the left. Both lengths
+        // are in the element's own (zoomed) units.
+        el.style.zoom = String(avail / natural);
+        el.style.textAlign = 'left';
+        el.style.position = 'relative';
+        el.style.left = (elLeft - left) + 'px';
+      });
+    }
+
+    fitMath();
     if (fit.scrollWidth <= availW && fit.scrollHeight <= availH) return;
 
     // Scaling shrinks the text but not the box it wraps in, so a box left
@@ -200,14 +247,17 @@ __SLIDES__
     // that layout fits vertically.
     function fits(scale) {
       fit.style.width = (availW / scale) + 'px';
+      fitMath();
       return fit.scrollHeight * scale <= availH && fit.scrollWidth * scale <= availW + 0.5;
     }
+    if (fits(1)) { fit.style.width = ''; return; }
     let lo = 0.05, hi = 1;
     for (let i = 0; i < 12; i++) {
       const mid = (lo + hi) / 2;
       if (fits(mid)) lo = mid; else hi = mid;
     }
     fit.style.width = (availW / lo) + 'px';
+    fitMath();
     fit.style.transform = `scale(${lo})`;
   }
 
