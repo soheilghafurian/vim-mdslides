@@ -48,6 +48,15 @@
   .reveal .slides {
     text-align: left;
   }
+  /* Slide titles (any heading level) are centered; body text stays left. */
+  .reveal .slides h1,
+  .reveal .slides h2,
+  .reveal .slides h3,
+  .reveal .slides h4,
+  .reveal .slides h5,
+  .reveal .slides h6 {
+    text-align: center;
+  }
   /* Images sit inline by default, so the text-align:left above pins them
      to the left same as text -- make them block-level and center them
      within whatever they're wrapped in (typically the <p> markdown-it
