@@ -35,6 +35,10 @@
     box-sizing: border-box;
     background: var(--doc-bg); min-height: 100vh;
   }
+  /* Folding hides content via the hidden attribute, which any author
+     "display" rule (the table one below, KaTeX's .katex-display, inline
+     styles in raw HTML) would otherwise override, leaving it visible. */
+  #mdslides-document [hidden] { display: none !important; }
   #mdslides-document img { max-width: 100%; box-sizing: border-box; }
   #mdslides-document h1, #mdslides-document h2, #mdslides-document h3,
   #mdslides-document h4, #mdslides-document h5, #mdslides-document h6 {
@@ -303,7 +307,19 @@ __SLIDES__
     return true;
   }
 
+  // Raw HTML blocks can leave bare text directly in the document. Text
+  // nodes can't be hidden, so wrap each in a <span> that can.
+  function wrapLooseText() {
+    Array.from(documentEl.childNodes).forEach((node) => {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) return;
+      const span = document.createElement('span');
+      node.replaceWith(span);
+      span.appendChild(node);
+    });
+  }
+
   function applyFoldVisibility() {
+    wrapLooseText();
     Array.from(documentEl.children).forEach((el) => { el.hidden = false; });
     if (!window.mdslidesOutline.isFoldingEnabled()) return;
     window.mdslidesOutline.getAnnotated().forEach((item) => {
