@@ -10,7 +10,7 @@ z SPECS
 - [x] Oversized slide content auto-scales down to fit, never scrolls or clips
 - [x] LaTeX math (`$inline$` and `$$block$$`), rendered server-side with KaTeX
 - [x] Mermaid diagrams via ` ```mermaid ` fenced code blocks
-- [x] Relative image paths resolve against the markdown file's directory
+- [x] Relative image paths resolve against the markdown file's directory, including parent paths (`../`)
 - [x] Works with both Vim (`+job`/`+channel`) and Neovim
 - [x] Optional cursor-follow mode (`g:mdslides_follow_cursor`): moving the cursor jumps the browser to that slide
 - [ ] Code block syntax highlighting

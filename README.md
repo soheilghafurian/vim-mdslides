@@ -62,7 +62,8 @@ Also supported, same as a regular markdown file:
 - **LaTeX math** — `$inline$` and `$$block$$` math, rendered server-side with KaTeX.
 - **Mermaid diagrams** — ` ```mermaid ` fenced code blocks render as live diagrams.
 - **Images** — relative image paths resolve against the markdown file's own
-  directory, e.g. `![alt](images/foo.png)`.
+  directory, e.g. `![alt](images/foo.png)`. Images above that directory work
+  too, e.g. `![alt](../figures/foo.png)`.
 
 See `example.md` in this repo for a working demo of all of the above.
 

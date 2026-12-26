@@ -164,6 +164,27 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Images above the markdown file's folder (see rewriteParentImagePaths()
+  // in render.js). Image types only, so this can't be used to read other
+  // files on the machine.
+  if (req.url.startsWith('/_up/')) {
+    let filePath = null;
+    try {
+      filePath = path.resolve(assetsDir, decodeURIComponent(req.url.slice('/_up/'.length)));
+    } catch (err) {
+      // Malformed escape: falls through to the 404 below.
+    }
+    const type = filePath && mimeTypes[path.extname(filePath).toLowerCase()];
+    if (type && type.startsWith('image/') && fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      res.writeHead(200, { 'Content-Type': type });
+      fs.createReadStream(filePath).pipe(res);
+      return;
+    }
+    res.writeHead(404);
+    res.end('not found');
+    return;
+  }
+
   // Anything else is resolved relative to the markdown file's own
   // directory, so relative image links (![alt](images/foo.png)) work the
   // same way they do for any other markdown previewer.

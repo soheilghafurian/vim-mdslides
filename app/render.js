@@ -48,6 +48,23 @@ function unstashMath(html) {
   return html.replace(/MATH(\d+)/g, (_, i) => mathPlaceholders[Number(i)]);
 }
 
+// An image path that climbs out of the markdown file's folder (../x.png)
+// can't be requested as is: the browser drops the leading "..". Send it
+// as a single encoded segment under /_up/ for server.js to resolve.
+// Covers both markdown images and raw <img> tags.
+function rewriteParentImagePaths(html) {
+  return html.replace(/(<img\b[^>]*?\ssrc=)(["'])(.*?)\2/gi, (match, before, quote, src) => {
+    let file = src.replace(/&amp;/g, '&').split(/[?#]/)[0];
+    try {
+      file = decodeURIComponent(file);
+    } catch (err) {
+      // A literal "%" in a raw <img> path: use it unchanged.
+    }
+    if (!path.posix.normalize(file).startsWith('../')) return match;
+    return `${before}${quote}/_up/${encodeURIComponent(file)}${quote}`;
+  });
+}
+
 // Walk the token stream and cut it into slides, all in a single linear
 // sequence (no vertical/nested slides -- presenting only ever goes
 // forward). Every heading, at any level, starts a new slide.
@@ -151,7 +168,7 @@ function renderSlidesHtml(markdownSource) {
     .join('\n');
 
   const html = sectionsHtml || '<section><div class="slide-fit"><h1>Empty presentation</h1></div></section>';
-  return unstashMath(html);
+  return rewriteParentImagePaths(unstashMath(html));
 }
 
 // Continuous, non-slide rendering for document mode: the whole document as
@@ -179,7 +196,7 @@ function renderDocumentHtml(markdownSource) {
     })
     .join('\n');
 
-  return unstashMath(html);
+  return rewriteParentImagePaths(unstashMath(html));
 }
 
 module.exports = { renderSlidesHtml, renderDocumentHtml, slideIndexForLine, buildOutline };
