@@ -60,6 +60,9 @@
     margin-top: 0; margin-bottom: 16px;
   }
   #mdslides-document li + li { margin-top: 0.25em; }
+  /* A nested list is part of its parent item: its bottom margin would read
+     as a blank line that isn't in the markdown. */
+  #mdslides-document li > ul, #mdslides-document li > ol { margin-bottom: 0; }
   #mdslides-document a { color: var(--accent); text-decoration: none; }
   #mdslides-document a:hover { text-decoration: underline; }
   #mdslides-document code {
